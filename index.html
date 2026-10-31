@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verb Quest — Memory Challenge</title>
+<style>
+:root{--ink:#17213c;--muted:#66718e;--purple:#6557d9;--blue:#35a7d8;--mint:#42d6ad;--gold:#ffc857;--panel:rgba(255,255,255,.94)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:22px 14px 34px;display:flex;justify-content:center;align-items:center;color:var(--ink);font-family:ui-rounded,"Segoe UI",system-ui,sans-serif;background:radial-gradient(circle at 12% 15%,#8be4dc 0,transparent 28%),radial-gradient(circle at 90% 8%,#f9c5e7 0,transparent 27%),linear-gradient(135deg,#5145b9,#252e66 75%);overflow-x:hidden}
+body:before,body:after{content:"";position:fixed;border-radius:50%;filter:blur(2px);opacity:.25;pointer-events:none}
+body:before{width:240px;height:240px;background:#ffe08a;left:-90px;bottom:-90px}
+body:after{width:300px;height:300px;background:#78d9ff;right:-120px;top:40%}
+.shell{position:relative;width:min(760px,100%);background:var(--panel);border:1px solid rgba(255,255,255,.7);border-radius:28px;padding:clamp(18px,4vw,34px);box-shadow:0 24px 70px #171a4b55;backdrop-filter:blur(12px);overflow:hidden}
+header{text-align:center;margin-bottom:20px}
+.logo{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:99px;background:#eeeaff;color:#594dc4;font-size:.76rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.05;margin:13px 0 7px;letter-spacing:-.045em}
+.subtitle{color:var(--muted);margin:0;font-size:.98rem}
+.screen{display:none;animation:rise .45s cubic-bezier(.2,.8,.2,1) both}.screen.active{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.mode-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:25px 0 18px}
+.mode{border:2px solid #e6e8f4;background:white;border-radius:20px;padding:20px 15px;text-align:left;cursor:pointer;transition:.22s;min-height:145px;color:var(--ink)}
+.mode:hover{transform:translateY(-5px);box-shadow:0 12px 25px #3b3d7a20;border-color:#9c93f2}
+.mode .emoji{font-size:2rem;display:block;margin-bottom:10px}.mode strong{display:block;font-size:1.12rem}.mode small{display:block;color:var(--muted);line-height:1.4;margin-top:5px}
+.mode.easy{background:linear-gradient(145deg,#f1fffa,#fff)}.mode.hard{background:linear-gradient(145deg,#fff4f6,#fff)}
+.hint{background:#f4f5fc;border-radius:14px;padding:12px 15px;color:#59627e;font-size:.88rem;line-height:1.5;text-align:center}
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.level-pill{background:#eeeaff;color:#594dc4;border-radius:99px;padding:8px 13px;font-weight:900;font-size:.85rem}
+.controls{display:flex;gap:8px}
+.icon-btn{border:0;border-radius:99px;background:#f0f2fa;color:#475174;padding:8px 11px;font-weight:800;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px}
+.stat{background:#f4f6fc;border-radius:14px;padding:10px 8px;text-align:center}
+.stat span{display:block;color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.stat b{display:block;font-size:1.1rem;margin-top:3px;font-variant-numeric:tabular-nums}
+.progress{height:9px;background:#e9ebf5;border-radius:99px;overflow:hidden;margin:0 0 18px}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--mint));border-radius:99px;transition:width .4s}
+.instruction{text-align:center;color:var(--muted);font-size:.9rem;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{position:relative;min-height:83px;border:0;border-radius:16px;padding:8px;background:linear-gradient(145deg,#7168e8,#4d86d9);color:white;font-size:clamp(.78rem,2.5vw,1rem);font-weight:900;cursor:pointer;box-shadow:0 5px 0 #394c9c,0 8px 14px #3e4c8c22;transition:transform .18s,box-shadow .18s,background .2s;overflow:hidden;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;text-align:center;user-select:none}
+.card:before{content:"";position:absolute;width:80px;height:80px;border-radius:50%;background:#ffffff18;top:-45px;right:-25px}
+.card:not(.flipped):not(.matched):hover{transform:translateY(-3px);box-shadow:0 8px 0 #394c9c,0 12px 18px #3e4c8c28}
+.card.back{font-size:1.8rem}.card.flipped{background:linear-gradient(145deg,#fff,#eef0ff);color:#343d73;border:2px solid #9188ef;box-shadow:0 4px 0 #c6c3ef;animation:flip .28s ease}
+.card.matched{background:linear-gradient(145deg,#49d6aa,#1cae91);box-shadow:0 4px 0 #14856f;color:#073d35;cursor:default;animation:pop .35s ease}
+.card.decoy-found{background:linear-gradient(145deg,#ffce72,#f49b4f);box-shadow:0 4px 0 #c67b39;color:#603b18;animation:pop .35s ease;cursor:default}
+.card.wrong{animation:shake .35s ease;background:linear-gradient(145deg,#ff879b,#e85e7d)}
+@keyframes flip{from{transform:rotateY(80deg) scale(.9)}to{transform:rotateY(0) scale(1)}}
+@keyframes pop{50%{transform:scale(1.08)}}
+@keyframes shake{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
+.feedback{min-height:25px;text-align:center;font-weight:800;color:#5c56b9;margin:13px 0 0;font-size:.9rem}
+.actions{display:flex;justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+.primary,.secondary{border:0;border-radius:99px;padding:13px 23px;font-weight:900;font-size:.95rem;cursor:pointer;transition:.2s}
+.primary{background:linear-gradient(100deg,#6659db,#438bd9);color:white;box-shadow:0 5px 0 #3c4ba5}
+.primary:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.secondary{background:#eef0fa;color:#4e5680}
+.result{text-align:center;padding:10px 0}
+.trophy{font-size:4.2rem;animation:pop .7s ease}
+.result h2{font-size:clamp(1.8rem,5vw,2.5rem);margin:8px 0}
+.result p{color:var(--muted);margin:6px 0 18px}
+.result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.result-box{background:#f2f4fc;border-radius:16px;padding:14px 8px}
+.result-box span{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;font-weight:800}
+.result-box b{display:block;font-size:1.25rem;margin-top:5px}
+.mode-result{display:inline-block;background:#eeeaff;color:#574dc0;border-radius:99px;padding:9px 16px;font-weight:900}
+.footer{text-align:center;color:#a0a5bc;font-size:.72rem;margin-top:20px}
+@media(max-width:520px){.shell{padding:18px 13px;border-radius:22px}.grid{gap:7px}.card{min-height:68px;border-radius:12px;padding:5px}.stats{gap:6px}.stat{padding:9px 3px}.stat b{font-size:1rem}.mode-grid{gap:9px}.mode{padding:15px 12px;min-height:140px}}
+@media(max-width:360px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header>
+ <div class="logo">✦ English arcade</div>
+ <h1>Verb Quest</h1>
+ <p class="subtitle">A memory challenge for irregular verbs</p>
+</header>
+
+<section id="start" class="screen active">
+ <div class="hint">Match each infinitive with its Past Simple form. Clear every level to complete your quest!</div>
+ <div class="mode-grid">
+  <button class="mode easy" onclick="startGame('Easy')"><span class="emoji">🌱</span><strong>Easy Mode</strong><small>Fewer cards, friendly pace and a gentle challenge.</small></button>
+  <button class="mode hard" onclick="startGame('Hard')"><span class="emoji">⚡</span><strong>Hard Mode</strong><small>More verbs, more cards and tricky words with no matching pair!</small></button>
+ </div>
+ <div class="hint">Each new level adds more verb pairs. In Hard Mode, watch out for decoy words!</div>
+</section>
+
+<section id="game" class="screen">
+ <div class="topline">
+  <div class="level-pill" id="levelLabel">LEVEL 1 · EASY</div>
+  <div class="controls">
+   <button class="icon-btn" id="soundBtn" onclick="toggleSound()">🔊 Sound: On</button>
+   <button class="icon-btn" id="musicBtn" onclick="toggleMusic()">♫ Music: On</button>
+  </div>
+ </div>
+ <div class="stats">
+  <div class="stat"><span>Time</span><b id="timer">00:00</b></div>
+  <div class="stat"><span>Moves</span><b id="moves">0</b></div>
+  <div class="stat"><span>Pairs</span><b id="pairs">0/4</b></div>
+  <div class="stat"><span>Decoys</span><b id="decoys">0</b></div>
+ </div>
+ <div class="progress"><div id="progressFill"></div></div>
+ <p class="instruction" id="instruction">Find the matching verb forms.</p>
+ <div class="grid" id="grid"></div>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <div class="actions"><button class="secondary" onclick="backToMenu()">Exit to Menu</button></div>
+</section>
+
+<section id="complete" class="screen">
+ <div class="result">
+  <div class="trophy">🏆</div>
+  <h2>Quest Complete!</h2>
+  <p>You cleared every level. Fantastic work!</p>
+  <div class="mode-result" id="resultMode">Game mode: Easy</div>
+  <div class="result-grid">
+   <div class="result-box"><span>Total time</span><b id="finalTime">00:00</b></div>
+   <div class="result-box"><span>Total moves</span><b id="finalMoves">0</b></div>
+   <div class="result-box"><span>Levels cleared</span><b id="finalLevels">4</b></div>
+  </div>
+  <p id="resultMessage">Your irregular verbs are getting stronger!</p>
+  <div class="actions"><button class="primary" onclick="backToMenu()">Play Again</button></div>
+ </div>
+</section>
+<div class="footer">LEARN · MATCH · LEVEL UP</div>
+</main>
+<script>
+(()=>{
+const verbPairs=[
+['be','was'],['become','became'],['begin','began'],['break','broke'],['bring','brought'],['build','built'],['buy','bought'],['catch','caught'],['choose','chose'],['come','came'],['cost','cost'],['cut','cut'],['do','did'],['draw','drew'],['drink','drank'],['drive','drove'],['eat','ate'],['fall','fell'],['feel','felt'],['find','found'],['fly','flew'],['forget','forgot'],['get','got'],['give','gave'],['go','went'],['grow','grew'],['have','had'],['hear','heard'],['hold','held'],['keep','kept'],['know','knew'],['leave','left'],['lose','lost'],['make','made'],['meet','met'],['pay','paid'],['put','put'],['read','read'],['ride','rode'],['ring','rang'],['run','ran'],['say','said'],['see','saw'],['sell','sold'],['send','sent'],['sing','sang'],['sit','sat'],['sleep','slept'],['speak','spoke'],['spend','spent'],['stand','stood'],['swim','swam'],['take','took'],['teach','taught'],['tell','told'],['think','thought'],['throw','threw'],['understand','understood'],['wear','wore'],['win','won'],['write','wrote']
+];
+const decoyWords=['apple','window','purple','beautiful','quickly','yesterday','garden','yellow','happiness','carefully','mountain','friendship','under','because','cloudy','pencil','quiet','always','river','interesting','kitchen','softly','holiday','between','diamond','careful','music','bottle','bright','tomorrow'];
+const configs={Easy:[4,6,8,10],Hard:[7,10,13,16]};
+let mode='Easy',level=0,moves=0,matched=0,decoysFound=0,elapsed=0,timer=null,started=false,flipped=[],locked=false,deck=[],soundOn=true,musicOn=true,audio=null,musicTimer=null,musicStep=0,totalMoves=0,totalSeconds=0;
+const $=id=>document.getElementById(id);
+function show(id){['start','game','complete'].forEach(s=>$(s).classList.toggle('active',s===id))}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function format(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function audioContext(){if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(C)audio=new C()}if(audio&&audio.state==='suspended')audio.resume();return audio}
+function tone(freq,duration=.12,type='sine',volume=.045){if(!soundOn)return;const a=audioContext();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration)}
+function sfx(kind){if(kind==='flip')tone(420,.07,'triangle',.025);if(kind==='match'){tone(660,.12);setTimeout(()=>tone(880,.16),90)}if(kind==='wrong')tone(180,.2,'sawtooth',.025);if(kind==='win'){[523,659,784,1046].forEach((n,i)=>setTimeout(()=>tone(n,.22),i*110))}}
+function startMusic(){if(!musicOn||musicTimer)return;const notes=[392,494,587,494,440,523,659,523];musicTimer=setInterval(()=>{if(musicOn){tone(notes[musicStep++%notes.length],.22,'sine',.012)}},330)}
+function stopMusic(){clearInterval(musicTimer);musicTimer=null}
+window.toggleSound=()=>{soundOn=!soundOn;$('soundBtn').textContent=(soundOn?'🔊':'🔇')+' Sound: '+(soundOn?'On':'Off');if(soundOn)sfx('match')};
+window.toggleMusic=()=>{musicOn=!musicOn;$('musicBtn').textContent='♫ Music: '+(musicOn?'On':'Off');if(musicOn){audioContext();startMusic()}else stopMusic()};
+function startClock(){if(started)return;started=true;timer=setInterval(()=>{$('timer').textContent=format(++elapsed)},1000)}
+function stopClock(){clearInterval(timer);timer=null}
+window.startGame=(chosen)=>{mode=chosen;level=0;totalMoves=0;totalSeconds=0;audioContext();show('game');startLevel();startMusic()};
+function startLevel(){
+ stopClock();elapsed=0;moves=0;matched=0;decoysFound=0;flipped=[];locked=false;started=false;
+ $('timer').textContent='00:00';$('moves').textContent='0';$('feedback').textContent='';
+ const count=configs[mode][level],selected=shuffle(verbPairs).slice(0,count);
+ deck=[];selected.forEach((p,i)=>{deck.push({text:p[0],pair:i,type:'verb'},{text:p[1],pair:i,type:'verb'})});
+ const decoyCount=mode==='Hard'?Math.min(2+level*2,8):0;
+ shuffle(decoyWords).slice(0,decoyCount).forEach(w=>deck.push({text:w,pair:null,type:'decoy'}));
+ deck=shuffle(deck);
+ $('levelLabel').textContent=`LEVEL ${level+1} · ${mode.toUpperCase()}`;
+ $('pairs').textContent=`0/${count}`;$('decoys').textContent='0';
+ $('instruction').textContent=mode==='Hard'?'Match the verbs. Some words are decoys with no pair!':'Find the matching infinitive and Past Simple forms.';
+ $('progressFill').style.width='0%';
+ const grid=$('grid');grid.innerHTML='';grid.style.gridTemplateColumns=deck.length>24?'repeat(5,minmax(0,1fr))':'repeat(4,minmax(0,1fr))';
+ deck.forEach((item,index)=>{const el=document.createElement('button');el.className='card back';el.type='button';el.textContent='✦';el.setAttribute('aria-label','Hidden card');el.onclick=()=>flip(el,item);grid.appendChild(el)});
+}
+function flip(el,item){
+ if(locked||el.classList.contains('flipped')||el.classList.contains('matched')||el.classList.contains('decoy-found'))return;
+ startClock();el.classList.remove('back');el.classList.add('flipped');el.textContent=item.text;el.setAttribute('aria-label',item.text);sfx('flip');flipped.push({el,item});
+ if(flipped.length===2){moves++;totalMoves++;$('moves').textContent=moves;checkPair()}
+}
+function checkPair(){
+ const [a,b]=flipped;
+ if(a.item.type==='verb'&&b.item.type==='verb'&&a.item.pair===b.item.pair){
+  a.el.className='card matched';b.el.className='card matched';matched++;$('pairs').textContent=`${matched}/${configs[mode][level]}`;$('feedback').textContent='Great match! ✨';sfx('match');flipped=[];updateProgress();if(matched===configs[mode][level])setTimeout(levelWon,650);
+ }else if(a.item.type==='decoy'||b.item.type==='decoy'){
+  locked=true;sfx('wrong');$('feedback').textContent='No pair here! Decoy words do not match.';[a,b].forEach(x=>x.el.classList.add('wrong'));
+  setTimeout(()=>{[a,b].forEach(x=>{if(x.item.type==='decoy'){x.el.className='card decoy-found';x.el.textContent='✕ '+x.item.text;x.el.disabled=true;decoysFound++;$('decoys').textContent=decoysFound}else{x.el.className='card back';x.el.textContent='✦'}});flipped=[];locked=false;updateProgress()},650);
+ }else{
+  locked=true;sfx('wrong');$('feedback').textContent='Not a match. Try again!';
+  [a,b].forEach(x=>x.el.classList.add('wrong'));
+  setTimeout(()=>{[a,b].forEach(x=>{x.el.className='card back';x.el.textContent='✦';x.el.setAttribute('aria-label','Hidden card')});flipped=[];locked=false},800);
+ }
+}
+function updateProgress(){const total=configs[mode][level];$('progressFill').style.width=(matched/total*100)+'%'}
+function levelWon(){
+ stopClock();totalSeconds+=elapsed;sfx('win');
+ if(level<configs[mode].length-1){$('feedback').textContent='Level cleared! Next challenge coming up…';level++;setTimeout(startLevel,1100)}
+ else finishGame();
+}
+function finishGame(){stopMusic();$('resultMode').textContent='Game mode: '+mode;$('finalTime').textContent=format(totalSeconds);$('finalMoves').textContent=totalMoves;$('finalLevels').textContent=configs[mode].length;$('resultMessage').textContent=mode==='Hard'?'Outstanding! You conquered the decoys and a huge verb challenge.':'Well done! You completed the full Easy Mode quest.';show('complete')}
+window.backToMenu=()=>{stopClock();stopMusic();show('start')};
+})();
+</script>
+</body>
+</html>
